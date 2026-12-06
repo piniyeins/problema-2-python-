@@ -1,223 +1,149 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[codz]
-*$py.class
+"""
+Problema 2 - Promoción en el menú de un restaurante
+Temáticas: matrices, estructuras repetitivas y módulos (funciones).
+"""
 
-# C extensions
-*.so
+CATEGORIA_OBJETIVO = "Plato Fuerte"
+UMBRAL_PRECIO = 30000     
+DESCUENTO = 0.15         
+MAX_CANTIDAD = 20        
 
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
+# ---------- Matriz del menú: [Nombre, Categoría, Precio base] ------
+menu = [
+    ["Hamburguesa Clásica", "Plato Fuerte", 28000],
+    ["Filete de Res",       "Plato Fuerte", 45000],
+    ["Pasta Alfredo",       "Plato Fuerte", 32000],
+    ["Ensalada César",      "Entrada",      18000],
+    ["Sopa del Día",        "Entrada",      12000],
+    ["Limonada de Coco",    "Bebida",        9000],
+    ["Jugo Natural",        "Bebida",        8000],
+    ["Brownie con Helado",  "Postre",       15000],
+    ["Tres Leches",         "Postre",       14000],
+]
 
-# PyInstaller
-#   Usually these files are written by a python script from a template
-#   before PyInstaller builds the exe, so as to inject date/other infos into it.
-*.manifest
-*.spec
 
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
+def calcular_precio_final(categoria, precio_base):
+    objetivo = CATEGORIA_OBJETIVO.lower()
+    es_categoria_objetivo = categoria.strip().lower() == objetivo
+    supera_umbral = precio_base > UMBRAL_PRECIO
 
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py.cover
-*.lcov
-.hypothesis/
-.pytest_cache/
-cover/
+    if es_categoria_objetivo and supera_umbral:
+        return round(precio_base * (1 - DESCUENTO), 2), True
+    return precio_base, False
 
-# Translations
-*.mo
-*.pot
 
-# Django stuff:
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
+def formato_moneda(valor):
+    return "$" + f"{valor:,.0f}".replace(",", ".")
 
-# Flask stuff:
-instance/
-.webassets-cache
 
-# Scrapy stuff:
-.scrapy
+def leer_entero(mensaje, minimo, maximo):
+    while True:
+        texto = input(mensaje).strip()
+        if not texto.isdigit():
+            print("  Entrada no válida: escribe solo números enteros.")
+            continue
+        numero = int(texto)
+        if minimo <= numero <= maximo:
+            return numero
+        print(f"  Elige un número entre {minimo} y {maximo}.")
 
-# Sphinx documentation
-docs/_build/
 
-# PyBuilder
-.pybuilder/
-target/
+def mostrar_menu(matriz):
+    print("=" * 78)
+    print(f"{'N°':<4}{'Producto':<22}{'Categoría':<15}"
+          f"{'Precio base':>13}{'Precio final':>14}  Promo")
+    print("=" * 78)
+    for i, fila in enumerate(matriz, start=1):   
+        nombre, categoria, precio_base = fila
+        precio_final, con_promo = calcular_precio_final(categoria, precio_base)
+        marca = "-15%" if con_promo else ""
+        base_txt = formato_moneda(precio_base)
+        final_txt = formato_moneda(precio_final)
+        print(f"{i:<4}{nombre:<22}{categoria:<15}"
+              f"{base_txt:>13}{final_txt:>14}  {marca}")
+    print("=" * 78)
 
-# Jupyter Notebook
-.ipynb_checkpoints
 
-# IPython
-profile_default/
-ipython_config.py
+def agregar_al_pedido(matriz, pedido):
+    indice = leer_entero(f"Número del producto (1-{len(matriz)}, 0 cancela): ",
+                         0, len(matriz))
+    if indice == 0:
+        return
+    nombre, categoria, precio_base = matriz[indice - 1]
+    precio_final, _ = calcular_precio_final(categoria, precio_base)
+    cantidad = leer_entero(f"Cantidad (1-{MAX_CANTIDAD}): ", 1, MAX_CANTIDAD)
 
-# pyenv
-#   For a library or package, you might want to ignore these files since the code is
-#   intended to run in multiple environments; otherwise, check them in:
-# .python-version
+    for linea in pedido:                
+        if linea[0] == nombre:
+            linea[1] += cantidad
+            break
+    else:
+        pedido.append([nombre, cantidad, precio_base, precio_final])
+    print(f"  Agregado: {cantidad} x {nombre}")
 
-# pipenv
-#   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
-#   However, in case of collaboration, if having platform-specific dependencies or dependencies
-#   having no cross-platform support, pipenv may install dependencies that don't work, or not
-#   install all needed dependencies.
-# Pipfile.lock
 
-# uv
-#   Similar to Pipfile.lock, it is generally recommended to include uv.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-# uv.lock
+def mostrar_pedido(pedido):
+    if not pedido:
+        print("  El pedido está vacío.")
+        return 0
+    total_base = total_final = 0
+    print("-" * 62)
+    print(f"{'N°':<4}{'Producto':<22}{'Cant.':>6}{'P. unit.':>12}{'Subtotal':>14}")
+    print("-" * 62)
+    for i, (nombre, cant, p_base, p_final) in enumerate(pedido, start=1):
+        subtotal = cant * p_final
+        total_base += cant * p_base
+        total_final += subtotal
+        print(f"{i:<4}{nombre:<22}{cant:>6}"
+              f"{formato_moneda(p_final):>12}{formato_moneda(subtotal):>14}")
+    print("-" * 62)
+    print(f"{'Total sin promoción:':<44}{formato_moneda(total_base):>18}")
+    print(f"{'Ahorro por promoción:':<44}"
+          f"{formato_moneda(total_base - total_final):>18}")
+    print(f"{'TOTAL A PAGAR:':<44}{formato_moneda(total_final):>18}")
+    print("-" * 62)
+    return total_final
 
-# poetry
-#   Similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-#   https://python-poetry.org/docs/basic-usage/#commit-your-poetrylock-file-to-version-control
-# poetry.lock
-# poetry.toml
 
-# pdm
-#   Similar to Pipfile.lock, it is generally recommended to include pdm.lock in version control.
-#   pdm recommends including project-wide configuration in pdm.toml, but excluding .pdm-python.
-#   https://pdm-project.org/en/latest/usage/project/#working-with-version-control
-# pdm.lock
-# pdm.toml
-.pdm-python
-.pdm-build/
+def quitar_del_pedido(pedido):
+    if not pedido:
+        print("  El pedido está vacío.")
+        return
+    mostrar_pedido(pedido)
+    indice = leer_entero("Número de la línea a quitar (0 cancela): ",
+                         0, len(pedido))
+    if indice != 0:
+        quitado = pedido.pop(indice - 1)
+        print(f"  Se quitó: {quitado[0]}")
 
-# pixi
-#   Similar to Pipfile.lock, it is generally recommended to include pixi.lock in version control.
-# pixi.lock
-#   Pixi creates a virtual environment in the .pixi directory, just like venv module creates one
-#   in the .venv directory. It is recommended not to include this directory in version control.
-.pixi/*
-!.pixi/config.toml
 
-# PEP 582; used by e.g. github.com/David-OConnor/pyflow and github.com/pdm-project/pdm
-__pypackages__/
+def main():
+    pedido = []                     
+    while True:                        
+        print("\n------------------- RESTAURANTE -------------------")
+        print(" 1) Ver menú     2) Agregar producto   3) Ver pedido")
+        print(" 4) Quitar       5) Pagar              0) Salir")
+        opcion = leer_entero("Elige una opción: ", 0, 5)
 
-# Celery stuff
-celerybeat-schedule*
-celerybeat.pid
+        if opcion == 1:
+            mostrar_menu(menu)
+        elif opcion == 2:
+            agregar_al_pedido(menu, pedido)
+        elif opcion == 3:
+            mostrar_pedido(pedido)
+        elif opcion == 4:
+            quitar_del_pedido(pedido)
+        elif opcion == 5:
+            if pedido:
+                mostrar_pedido(pedido)
+                print("  ¡Pago registrado! Gracias por su compra.")
+                pedido.clear()
+            else:
+                print("  No hay productos para pagar.")
+        else:
+            print("¡Hasta pronto!")
+            break
 
-# Redis
-*.rdb
-*.aof
-*.pid
 
-# RabbitMQ
-mnesia/
-rabbitmq/
-rabbitmq-data/
-
-# ActiveMQ
-activemq-data/
-
-# SageMath parsed files
-*.sage.py
-
-# Environments
-.env
-.envrc
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-
-# Conda environments
-conda-meta/
-
-# Spyder project settings
-.spyderproject
-.spyproject
-
-# Rope project settings
-.ropeproject
-
-# mkdocs/Zensical documentation
-/site
-
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
-
-# Pyre type checker
-.pyre/
-
-# pytype static type analyzer
-.pytype/
-
-# Cython debug symbols
-cython_debug/
-
-# PyCharm
-#   JetBrains specific template is maintained in a separate JetBrains.gitignore that can
-#   be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
-#   and can be added to the global gitignore or merged into this file.  For a more nuclear
-#   option (not recommended) you can uncomment the following to ignore the entire idea folder.
-# .idea/
-
-# Abstra
-#   Abstra is an AI-powered process automation framework.
-#   Ignore directories containing user credentials, local state, and settings.
-#   Learn more at https://abstra.io/docs
-.abstra/
-
-# Visual Studio Code
-#   Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore that
-#   can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
-#   and can be added to the global gitignore or merged into this file. However, if you prefer, you
-#   could uncomment the following to ignore the entire vscode folder
-# .vscode/
-# Temporary file for partial code execution
-tempCodeRunnerFile.py
-
-# Ruff stuff:
-.ruff_cache/
-
-# PyPI configuration file
-.pypirc
-
-# Marimo
-marimo/_static/
-marimo/_lsp/
-__marimo__/
-
-# Streamlit
-.streamlit/secrets.toml
+if __name__ == "__main__":
+    main()
